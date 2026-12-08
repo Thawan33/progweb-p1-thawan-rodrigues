@@ -1,45 +1,82 @@
+﻿import { db } from '../db.js';
 
-let atividades = [];
-let proximoId = 1;
+const COLUNAS = `
+  id,
+  titulo,
+  tipo,
+  data_prazo AS dataPrazo,
+  status,
+  disciplina_id AS disciplinaId
+`;
 
 export const atividadeModel = {
   listar(disciplinaId = null) {
-    if (disciplinaId === null) return atividades;
+    if (disciplinaId === null) {
+      return db.prepare(
+        `SELECT ${COLUNAS} FROM atividades ORDER BY id`
+      ).all();
+    }
 
-    return atividades.filter(
-      (a) => a.disciplinaId === disciplinaId
-    );
+    return db.prepare(
+      `SELECT ${COLUNAS} FROM atividades
+       WHERE disciplina_id = ?
+       ORDER BY id`
+    ).all(disciplinaId);
   },
 
   buscarPorId(id) {
-    return atividades.find((a) => a.id === id) ?? null;
+    return db.prepare(
+      `SELECT ${COLUNAS} FROM atividades WHERE id = ?`
+    ).get(id) ?? null;
   },
 
   inserir({ titulo, tipo, dataPrazo, status, disciplinaId }) {
-    const nova = {
-      id: proximoId++,
+    const resultado = db.prepare(`
+      INSERT INTO atividades
+        (titulo, tipo, data_prazo, status, disciplina_id)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(
       titulo,
       tipo,
       dataPrazo,
-      status: status ?? 'PENDENTE',
-      disciplinaId,
-    };
+      status ?? 'PENDENTE',
+      Number(disciplinaId)
+    );
 
-    atividades.push(nova);
-    return nova;
+    return this.buscarPorId(Number(resultado.lastInsertRowid));
   },
 
   atualizar(id, dados) {
-    const i = atividades.findIndex((a) => a.id === id);
-    if (i === -1) return null;
+    const atual = this.buscarPorId(id);
+    if (!atual) return null;
 
-    atividades[i] = { ...atividades[i], ...dados, id };
-    return atividades[i];
+    const nova = { ...atual, ...dados, id };
+
+    db.prepare(`
+      UPDATE atividades
+      SET titulo = ?,
+          tipo = ?,
+          data_prazo = ?,
+          status = ?,
+          disciplina_id = ?
+      WHERE id = ?
+    `).run(
+      nova.titulo,
+      nova.tipo,
+      nova.dataPrazo,
+      nova.status ?? 'PENDENTE',
+      Number(nova.disciplinaId),
+      id
+    );
+
+    return this.buscarPorId(id);
   },
 
   remover(id) {
-    const antes = atividades.length;
-    atividades = atividades.filter((a) => a.id !== id);
-    return atividades.length < antes;
+    const resultado = db.prepare(
+      'DELETE FROM atividades WHERE id = ?'
+    ).run(id);
+
+    return resultado.changes > 0;
   },
 };
