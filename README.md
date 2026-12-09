@@ -12,6 +12,12 @@ A aplicação permite cadastrar disciplinas, registrar trabalhos, provas e semin
 
 O projeto utiliza uma arquitetura fullstack, com frontend independente e API REST responsável pelas regras de negócio e persistência dos dados.
 
+## Aplicação em produção
+
+- **Frontend:** https://progweb-p1-thawan-rodrigues-fronten.vercel.app/
+- **API REST:** https://prazozero-api.onrender.com
+- **Repositório:** https://github.com/Thawan33/progweb-p1-thawan-rodrigues
+
 ## Funcionalidades
 
 ### Disciplinas
@@ -200,7 +206,16 @@ frontend/js/config.js
 Configuração atual:
 
 ```javascript
-export const API_URL = 'http://localhost:3000';
+// O único arquivo que sabe onde a API mora.
+const hostname = window.location.hostname;
+
+const ambienteLocal =
+  hostname === 'localhost' ||
+  hostname === '127.0.0.1';
+
+export const API_URL = ambienteLocal
+  ? 'http://localhost:3000'
+  : 'https://prazozero-api.onrender.com';
 ```
 
 Para executar localmente, mantenha o backend e o frontend em funcionamento simultaneamente.
@@ -286,6 +301,14 @@ A relação entre elas é de um para muitos: uma disciplina pode possuir várias
 O arquivo do banco é definido pela variável `DB_FILE` e, na configuração padrão, chama-se `banco.db`.
 
 O banco local e o arquivo `.env` são ignorados pelo Git.
+
+### Dados iniciais
+
+Quando o banco é criado vazio, o backend insere automaticamente dados fictícios de demonstração: duas disciplinas e três atividades.
+
+Essa inicialização utiliza uma transação SQL e só acontece quando não existem disciplinas cadastradas.
+
+**Observação sobre o Render:** na instância gratuita, o sistema de arquivos pode ser temporário. Assim, os dados SQLite podem ser perdidos em reinicializações ou novos deploys. O seed permite recriar os dados de demonstração quando o banco estiver vazio.
 
 ## Organização e arquitetura
 
